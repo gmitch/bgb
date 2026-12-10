@@ -3,10 +3,10 @@
  * Stores finished games on the "Games" tab (one row per player, like the Swoop History tab)
  * and game nights with RSVPs on the "Nights" tab.
  *
- * Optional: set GROUP_WORD to a word the group shares. Then saving, deleting and RSVPs
- * ask for that word once per device. Reading the records stays open.
+ * Optional group word: type a word the group shares in cell B1 of the "Settings" tab.
+ * Then saving, deleting and RSVPs ask for that word once per device. Reading the records
+ * stays open. Leave B1 empty to turn the word off. The word lives only in the sheet.
  */
-var GROUP_WORD = '';
 var TZ = 'America/Los_Angeles';
 var GAME_HEAD = ['Game ID', 'Date', 'Game', 'Player', 'Final Score', 'Rank', 'Winner?', 'Lowest wins?', 'Rounds'];
 var NIGHT_HEAD = ['Night ID', 'Date', 'Time', 'Host', 'Place', 'Games', 'Note', 'RSVPs'];
@@ -20,8 +20,9 @@ function doPost(e) {
   lock.waitLock(10000);
   try {
     var p = JSON.parse((e.postData && e.postData.contents) || '{}');
-    if (p.action !== 'GET_ALL' && GROUP_WORD &&
-        String(p.word || '').trim().toLowerCase() !== GROUP_WORD.toLowerCase()) {
+    var word = groupWord();
+    if (p.action !== 'GET_ALL' && word &&
+        String(p.word || '').trim().toLowerCase() !== word.toLowerCase()) {
       return json({ error: 'WORD_NEEDED' });
     }
     if (p.action === 'SAVE_GAME') saveGame(p.game);
@@ -65,6 +66,11 @@ function clock(v) {
   if (v instanceof Date) return Utilities.formatDate(v, TZ, 'HH:mm');
   var s = String(v || '19:00');
   return /^\d{2}:\d{2}$/.test(s) ? s : '19:00';
+}
+
+function groupWord() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Settings');
+  return sh ? String(sh.getRange('B1').getValue() || '').trim() : '';
 }
 
 function sheet(name, head) {

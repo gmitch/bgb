@@ -1,0 +1,56 @@
+name: Deploy Apps Script
+
+# Pushes appscript/ to the sheet's bound script with clasp, then updates the
+# existing web app deployment so the /exec address stays the same.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'appscript/**'
+      - '.clasp.json'
+      - '.github/workflows/deploy-script.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-script
+  cancel-in-progress: false
+
+env:
+  DEPLOYMENT_ID: AKfycbyBF2ZVOSkrqKuJIVm3sK7cRrLtiVPhtQTfY2RvSWXfqtaRt55yuw4MWt1cVkmTO2iR
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install clasp
+        run: npm install -g @google/clasp@3.4.1
+
+      - name: Sign in with the CLASPRC_JSON secret
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::error::Add the CLASPRC_JSON repository secret (contents of ~/.clasprc.json after clasp login)."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+
+      - name: Push the script
+        run: clasp push --force
+
+      - name: Update the web app deployment
+        run: clasp deploy --deploymentId "$DEPLOYMENT_ID" --description "bgb ${GITHUB_SHA::7}"
+
+      - name: Remove the sign-in file
+        if: always()
+        run: rm -f "$HOME/.clasprc.json"
