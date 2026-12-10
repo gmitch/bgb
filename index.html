@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Board Game Buddies</title>
+<meta name="claude:search" content="A home page for a group of six friends who play board games together. It launches game scorers, builds game night invites with RSVPs, and keeps a leaderboard of wins and record scores. It looks like a game box lid with six coloured meeples, one per player.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="lid">
+  <div class="lid-in">
+    <h1>Board Game Buddies</h1>
+    <p>Score tonight's game, set up the next game night, and see who holds the records.</p>
+    <svg class="meeples" id="meeples" viewBox="0 0 720 150" role="img" aria-label="Six meeples, one for each buddy">
+      <defs>
+        <path id="mp" d="M50 6c9 0 15 7 15 15 0 4-1 7-3 9 9 3 30 9 32 18 1 5-5 7-14 6l-9-1 14 33c2 5-1 8-6 8H66c-4 0-6-2-8-5L50 72l-8 17c-2 3-4 5-8 5H21c-5 0-8-3-6-8l14-33-9 1c-9 1-15-1-14-6 2-9 23-15 32-18-2-2-3-5-3-9 0-8 6-15 15-15z"/>
+        <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      </defs>
+      <rect x="0" y="122" width="720" height="28" fill="#191a4a"/>
+      <g id="meeple-row"></g>
+    </svg>
+  </div>
+</header>
+<nav class="tabs" aria-label="Sections">
+  <a href="#home">Home</a><a href="#play">Play</a><a href="#invite">Game night</a><a href="#records">Records</a>
+</nav>
+<main>
+  <div id="banner" class="banner" hidden></div>
+
+  <div class="view" id="v-home">
+    <section>
+      <h2>Next game night</h2>
+      <div id="next-night"></div>
+    </section>
+    <section>
+      <h2>Lately</h2>
+      <div class="grid" id="highlights"></div>
+    </section>
+  </div>
+
+  <div class="view" id="v-play" hidden>
+    <section id="launchers">
+      <h2>Pick a game</h2>
+      <div class="grid" id="game-cards"></div>
+    </section>
+    <section id="setup" hidden>
+      <h2 id="setup-title">New game</h2>
+      <form class="form" id="setup-form">
+        <div class="two">
+          <label>Game<input id="g-name" required maxlength="40"></label>
+          <label>Who wins<select id="g-low"><option value="0">Highest total</option><option value="1">Lowest total</option></select></label>
+        </div>
+        <label>Game ends at (optional)<input id="g-target" type="number" inputmode="numeric" placeholder="e.g. 200"></label>
+        <div><b>Players</b><div class="chips" id="g-players" style="margin-top:8px"></div></div>
+        <div class="row"><input id="g-guest" placeholder="Add a guest" maxlength="20" style="max-width:220px"><button type="button" id="g-add-guest">Add guest</button></div>
+        <div class="row"><button class="primary" type="submit">Start scoring</button><button type="button" class="ghost" id="g-cancel">Back</button></div>
+      </form>
+    </section>
+    <section id="scoring" hidden>
+      <div class="row" style="justify-content:space-between"><h2 id="s-title"></h2><span class="muted" id="s-rule"></span></div>
+      <div class="pad"><table id="pad"></table></div>
+      <p class="muted small" id="s-status"></p>
+      <div class="row"><button id="s-round">Add round</button><button class="primary" id="s-finish">Finish and save</button><button class="ghost danger" id="s-quit">Discard game</button></div>
+    </section>
+    <section id="logger">
+      <h2>Log a game you already scored</h2>
+      <p class="muted">Played Flip 7 in its own app, or kept score on paper? Add the final totals here so they count toward the records.</p>
+      <form class="form" id="log-form" style="margin-top:12px">
+        <div class="two">
+          <label>Game<input id="l-name" required maxlength="40" list="game-names"></label>
+          <label>Who wins<select id="l-low"><option value="0">Highest total</option><option value="1">Lowest total</option></select></label>
+          <label>Date played<input id="l-date" type="date" required></label>
+        </div>
+        <div class="two" id="l-scores"></div>
+        <div class="row"><button class="primary" type="submit">Save result</button></div>
+      </form>
+      <datalist id="game-names"></datalist>
+    </section>
+  </div>
+
+  <div class="view" id="v-invite" hidden>
+    <section>
+      <h2>Plan a game night</h2>
+      <form class="form" id="inv-form">
+        <div class="two">
+          <label>Date<input id="i-date" type="date" required></label>
+          <label>Start time<input id="i-time" type="time" value="19:00" required></label>
+          <label>Host<select id="i-host"></select></label>
+        </div>
+        <label>Where (optional)<input id="i-place" maxlength="60" placeholder="e.g. Judy's place"></label>
+        <div><b>What we might play</b><div class="chips" id="i-games" style="margin-top:8px"></div></div>
+        <label>Note (optional)<textarea id="i-note" maxlength="240" placeholder="Bring snacks, starting early, etc."></textarea></label>
+        <div class="row"><button class="primary" type="submit">Save and make the invite</button></div>
+      </form>
+    </section>
+    <section id="inv-out" hidden>
+      <h2>Send it to the group</h2>
+      <div class="card stack-sm">
+        <p id="inv-text" style="color:var(--ink);white-space:pre-line"></p>
+        <div class="row">
+          <button class="primary" id="inv-copy">Copy invite text</button>
+          <a class="btn" id="inv-gcal" target="_blank" rel="noopener">Add to Google Calendar</a>
+          <button id="inv-ics">Download calendar file</button>
+          <button id="inv-share" hidden>Share</button>
+        </div>
+        <p class="small">Paste the text into the group chat. Everyone can tap the link to say if they're in.</p>
+      </div>
+    </section>
+    <section>
+      <h2>Coming up</h2>
+      <ul class="list" id="nights"></ul>
+    </section>
+  </div>
+
+  <div class="view" id="v-records" hidden>
+    <section>
+      <div class="row" style="justify-content:space-between"><h2>Records</h2>
+        <label style="min-width:200px">Game<select id="r-game"></select></label></div>
+      <div id="r-body"></div>
+    </section>
+  </div>
+</main>
+<footer>Board Game Buddies · <span id="mode"></span></footer>
+
+<dialog id="dlg"><form method="dialog" class="stack-sm">
+  <h3 id="dlg-title"></h3><p id="dlg-text" class="muted"></p>
+  <input id="dlg-input" hidden>
+  <div class="row"><button value="ok" class="primary" id="dlg-ok">OK</button><button value="cancel" class="ghost" id="dlg-cancel">Cancel</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
