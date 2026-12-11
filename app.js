@@ -33,13 +33,18 @@ function ask(title, text, { input = false, ok = 'OK' } = {}) {
 // ---------- storage: shared Google Sheet through Apps Script, or this browser only ----------
 const API = String(CFG.apiUrl || '').trim();
 let data = { games: [], nights: [] };
-async function call(payload, retry = true) {
-  const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...payload, word: ls.get('bgb-word', '') }) });
-  const out = await res.json();
-  if (out.error === 'WORD_NEEDED' && retry) {
-    const w = await ask('Group word', 'Enter the Board Game Buddies group word to save changes.', { input: true, ok: 'Save' });
-    if (!w) throw new Error('Not saved');
-    ls.set('bgb-word', w); return call(payload, false);
+async function post(payload, word) {
+  const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ ...payload, word }) });
+  return res.json();
+}
+// The group word is asked for once per device, and kept only after the sheet accepts it.
+async function call(payload) {
+  let out = await post(payload, ls.get('bgb-word', ''));
+  for (let tries = 0; out.error === 'WORD_NEEDED' && tries < 3; tries++) {
+    const w = await ask('Group word', tries ? 'That word did not work. Try again.' : 'Enter the Board Game Buddies group word.', { input: true, ok: 'Go' });
+    if (!w) throw new Error(payload.action === 'GET_ALL' ? 'LOCKED' : 'Not saved');
+    out = await post(payload, w);
+    if (out.error !== 'WORD_NEEDED') ls.set('bgb-word', w);
   }
   if (out.error) throw new Error(out.error === 'WORD_NEEDED' ? 'That group word did not work' : out.error);
   return out;
@@ -53,7 +58,18 @@ function localApply(a, p) {
   if (a === 'RSVP') { const n = data.nights.find(x => x.id === p.nightId); if (n) { n.rsvps = n.rsvps || {}; if (p.status) n.rsvps[p.player] = p.status; else delete n.rsvps[p.player]; } }
 }
 async function load() {
-  if (API) { try { const r = await call({ action: 'GET_ALL' }); data = { games: r.games || [], nights: r.nights || [] }; } catch (e) { toast('Could not reach the shared sheet'); } }
+  if (API) {
+    const b = $('#banner');
+    try {
+      const r = await call({ action: 'GET_ALL' }); data = { games: r.games || [], nights: r.nights || [] };
+      if (b.dataset.locked) { b.hidden = true; delete b.dataset.locked; }
+    } catch (e) {
+      if (e.message === 'LOCKED' || e.message === 'That group word did not work') {
+        b.hidden = false; b.dataset.locked = '1';
+        b.innerHTML = 'The records are for the group. <button id="unlock" class="ghost">Enter the group word</button>';
+      } else toast('Could not reach the shared sheet');
+    }
+  }
   else data = ls.get('bgb-demo', { games: [], nights: [] });
 }
 async function save(action, payload) {
@@ -324,4 +340,5 @@ $('#mode').textContent = API ? 'Shared records' : 'Preview mode';
 if (!API) { const b = $('#banner'); b.hidden = false; b.textContent = 'Preview mode: games and game nights save only in this browser. Once the shared Google Sheet is connected, all six of you see the same records.'; }
 route(); renderAll();
 load().then(() => { renderAll(); route(); });
+$('#banner').addEventListener('click', e => { if (e.target.id === 'unlock') load().then(() => { renderAll(); route(); }); });
 }

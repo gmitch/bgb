@@ -4,8 +4,8 @@
  * and game nights with RSVPs on the "Nights" tab.
  *
  * Optional group word: type a word the group shares in cell B1 of the "Settings" tab.
- * Then saving, deleting and RSVPs ask for that word once per device. Reading the records
- * stays open. Leave B1 empty to turn the word off. The word lives only in the sheet.
+ * Then the site asks for that word once per device before it shows or saves anything.
+ * Leave B1 empty to turn the word off. The word lives only in the sheet.
  */
 var TZ = 'America/Los_Angeles';
 var GAME_HEAD = ['Game ID', 'Date', 'Game', 'Player', 'Final Score', 'Rank', 'Winner?', 'Lowest wins?', 'Rounds'];
@@ -21,7 +21,7 @@ function doPost(e) {
   try {
     var p = JSON.parse((e.postData && e.postData.contents) || '{}');
     var word = groupWord();
-    if (p.action !== 'GET_ALL' && word &&
+    if (word &&
         String(p.word || '').trim().toLowerCase() !== word.toLowerCase()) {
       return json({ error: 'WORD_NEEDED' });
     }

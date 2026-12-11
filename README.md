@@ -22,7 +22,7 @@ Until `apiUrl` in `config.js` is set, the site runs in preview mode and saves on
 
 1. Make a new Google Sheet (for example "Board Game Buddies Records").
 2. In the sheet, open **Extensions → Apps Script**, paste in `appscript/Code.gs`, and save.
-3. Optional: add a **Settings** tab and type a word the group shares in cell **B1**. Saving and RSVPs then ask for it once per device. Leave B1 empty to turn it off.
+3. Optional: add a **Settings** tab and type a word the group shares in cell **B1**. The site then asks for it once per device before it shows or saves anything. Leave B1 empty to turn it off.
 4. **Deploy → New deployment → Web app**, execute as **Me**, access **Anyone**. Copy the web app address (it ends in `/exec`).
 5. Put that address in `apiUrl` in `config.js` and push.
 
